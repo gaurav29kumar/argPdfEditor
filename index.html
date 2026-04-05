@@ -1,0 +1,180 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>PDFEdit – Browser-Based PDF Editor</title>
+  <link rel="stylesheet" href="style.css" />
+  <!-- PDF.js for rendering & text extraction -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+  <!-- pdf-lib for exporting edited PDFs -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf-lib/1.17.1/pdf-lib.min.js"></script>
+</head>
+<body>
+<div id="app">
+
+  <!-- ───────── TOP BAR ───────── -->
+  <header class="topbar">
+    <div class="logo">PDF<span>Edit</span></div>
+    <div class="divider"></div>
+
+    <div id="toolbar" class="toolbar hidden">
+      <button class="tool-btn active" id="tool-edittext" onclick="setMode('edittext')">
+        <svg viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="1.5">
+          <path d="M2 11h10M8 2l3 3-6 6H2V8z"/>
+        </svg>
+        Edit Text
+      </button>
+      <button class="tool-btn" id="tool-addtext" onclick="setMode('addtext')">
+        <svg viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="1.5">
+          <path d="M2 3h10M7 3v8M4 11h6"/>
+        </svg>
+        Add Text
+      </button>
+      <button class="tool-btn" id="tool-rect" onclick="setMode('rect')">
+        <svg viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="1.5">
+          <rect x="2" y="3" width="10" height="8" rx="1"/>
+        </svg>
+        Shape
+      </button>
+      <button class="tool-btn" id="tool-highlight" onclick="setMode('highlight')">
+        <svg viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="1.5">
+          <rect x="1" y="5" width="12" height="5" rx="1"/>
+        </svg>
+        Highlight
+      </button>
+      <button class="tool-btn" id="tool-draw" onclick="setMode('draw')">
+        <svg viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="1.5">
+          <path d="M2 12c2-3 4-8 6-8s2 4 4 3"/>
+        </svg>
+        Draw
+      </button>
+
+      <div class="tool-sep"></div>
+
+      <!-- Color picker row -->
+      <div class="color-strip" id="color-strip"></div>
+
+      <div class="tool-sep"></div>
+      <span class="page-info" id="page-info"></span>
+    </div>
+
+    <div class="topbar-right">
+      <button class="icon-btn hidden" id="undo-btn" onclick="undo()" title="Undo (Ctrl+Z)">
+        <svg viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="1.5">
+          <path d="M2 7a5 5 0 1 1 1.5 3.5M2 3v4h4"/>
+        </svg>
+      </button>
+      <button class="btn-export hidden" id="export-btn" onclick="exportPDF()" disabled>
+        Export PDF
+      </button>
+    </div>
+  </header>
+
+  <!-- ───────── UPLOAD SCREEN ───────── -->
+  <main id="upload-view" class="upload-screen">
+    <div class="upload-card">
+      <div class="upload-icon">
+        <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#534AB7" stroke-width="1.8">
+          <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/>
+          <polyline points="14 2 14 8 20 8"/>
+          <line x1="12" y1="18" x2="12" y2="12"/>
+          <polyline points="9 15 12 12 15 15"/>
+        </svg>
+      </div>
+      <h1 class="upload-title">PDF Text Editor</h1>
+      <p class="upload-sub">
+        Click on any existing text in your PDF to edit it in place.
+        Also add new text, shapes, highlights and freehand drawings.
+      </p>
+      <div
+        class="drop-zone"
+        id="drop-zone"
+        onclick="document.getElementById('file-input').click()"
+        ondragover="onDragOver(event)"
+        ondrop="onDrop(event)"
+        ondragleave="onDragLeave(event)"
+      >
+        <input type="file" id="file-input" accept=".pdf" onchange="onFileSelect(event)" />
+        <p class="drop-label"><strong>Click to upload</strong> or drag &amp; drop</p>
+        <p class="drop-formats">PDF files only · Max 50 MB</p>
+      </div>
+      <p class="upload-note">✦ All processing happens in your browser — no file is ever uploaded to a server.</p>
+    </div>
+  </main>
+
+  <!-- ───────── EDITOR SCREEN ───────── -->
+  <div id="editor-view" class="editor-view hidden">
+    <div class="workspace">
+
+      <!-- Page thumbnails -->
+      <aside class="sidebar" id="sidebar">
+        <div class="sidebar-label">Pages</div>
+        <div id="thumbs"></div>
+      </aside>
+
+      <!-- PDF canvas area -->
+      <div class="canvas-area" id="canvas-area">
+        <div class="page-container" id="page-container">
+          <canvas id="pdf-canvas"></canvas>
+          <!-- Text hit-targets (edit-text mode) -->
+          <div id="text-layer"></div>
+          <!-- Overlay for edits + annotations -->
+          <canvas id="overlay-canvas"></canvas>
+          <!-- Interaction layer for draw/shape/addtext tools -->
+          <canvas id="interact-canvas"></canvas>
+        </div>
+      </div>
+
+      <!-- Right properties panel -->
+      <aside class="right-panel" id="right-panel">
+        <section class="rp-section">
+          <h2 class="rp-title">Text Editing</h2>
+          <p class="rp-hint" id="rp-hint">Click on any text in the PDF to select and edit it.</p>
+
+          <div id="edit-form" class="edit-form hidden">
+            <div class="edit-box">
+              <p class="edit-orig-label" id="orig-text-label"></p>
+              <textarea
+                class="edit-textarea"
+                id="edit-textarea"
+                placeholder="Type replacement text…"
+                rows="3"
+              ></textarea>
+              <div class="edit-actions">
+                <button class="btn-apply" onclick="applyTextEdit()">Apply</button>
+                <button class="btn-cancel" onclick="cancelEdit()">Cancel</button>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <section class="rp-section">
+          <h2 class="rp-title">
+            Replacements
+            <span class="badge" id="edit-count">0</span>
+          </h2>
+          <div class="edit-list" id="edit-list">
+            <p class="list-empty">No text edits yet.</p>
+          </div>
+        </section>
+
+        <section class="rp-section">
+          <h2 class="rp-title">
+            Annotations
+            <span class="badge" id="ann-count">0</span>
+          </h2>
+          <div class="edit-list" id="ann-list">
+            <p class="list-empty">No annotations yet.</p>
+          </div>
+        </section>
+      </aside>
+
+    </div>
+  </div>
+
+</div><!-- #app -->
+
+<script src="app.js"></script>
+</body>
+</html>
