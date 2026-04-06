@@ -1,180 +1,242 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
-  <title>PDFEdit – Browser-Based PDF Editor</title>
-  <link rel="stylesheet" href="style.css" />
-  <!-- PDF.js for rendering & text extraction -->
-  <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
-  <!-- pdf-lib for exporting edited PDFs -->
-  <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf-lib/1.17.1/pdf-lib.min.js"></script>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>argPdfEditor</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"/>
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,300;0,9..40,400;0,9..40,500;0,9..40,600;1,9..40,400&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet"/>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/pdf-lib/1.17.1/pdf-lib.min.js"></script>
+<link rel="stylesheet" href="style.css"/>
 </head>
 <body>
 <div id="app">
 
-  <!-- ───────── TOP BAR ───────── -->
-  <header class="topbar">
-    <div class="logo">PDF<span>Edit</span></div>
-    <div class="divider"></div>
-
-    <div id="toolbar" class="toolbar hidden">
-      <button class="tool-btn active" id="tool-edittext" onclick="setMode('edittext')">
-        <svg viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="1.5">
-          <path d="M2 11h10M8 2l3 3-6 6H2V8z"/>
+  <!-- TOP NAV -->
+  <nav class="topnav">
+    <div class="nav-brand" onclick="newFile()" style="cursor:pointer" title="Upload new file">
+      <div class="brand-icon">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none">
+          <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" fill="currentColor" opacity=".18"/>
+          <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" stroke="currentColor" stroke-width="1.6" fill="none"/>
+          <polyline points="14 2 14 8 20 8" stroke="currentColor" stroke-width="1.6" fill="none"/>
         </svg>
-        Edit Text
-      </button>
-      <button class="tool-btn" id="tool-addtext" onclick="setMode('addtext')">
-        <svg viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="1.5">
-          <path d="M2 3h10M7 3v8M4 11h6"/>
-        </svg>
-        Add Text
-      </button>
-      <button class="tool-btn" id="tool-rect" onclick="setMode('rect')">
-        <svg viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="1.5">
-          <rect x="2" y="3" width="10" height="8" rx="1"/>
-        </svg>
-        Shape
-      </button>
-      <button class="tool-btn" id="tool-highlight" onclick="setMode('highlight')">
-        <svg viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="1.5">
-          <rect x="1" y="5" width="12" height="5" rx="1"/>
-        </svg>
-        Highlight
-      </button>
-      <button class="tool-btn" id="tool-draw" onclick="setMode('draw')">
-        <svg viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="1.5">
-          <path d="M2 12c2-3 4-8 6-8s2 4 4 3"/>
-        </svg>
-        Draw
-      </button>
-
-      <div class="tool-sep"></div>
-
-      <!-- Color picker row -->
-      <div class="color-strip" id="color-strip"></div>
-
-      <div class="tool-sep"></div>
-      <span class="page-info" id="page-info"></span>
+      </div>
+      <span class="brand-name">arg<strong>Pdf</strong>Editor</span>
     </div>
 
-    <div class="topbar-right">
-      <button class="icon-btn hidden" id="undo-btn" onclick="undo()" title="Undo (Ctrl+Z)">
-        <svg viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="1.5">
-          <path d="M2 7a5 5 0 1 1 1.5 3.5M2 3v4h4"/>
-        </svg>
+    <div class="nav-toolbar" id="nav-toolbar" style="display:none">
+      <div class="tool-group">
+        <button class="tbtn active" id="tool-edittext" onclick="setMode('edittext')" title="Edit existing text [E]">
+          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17 3a2.828 2.828 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5L17 3z"/></svg>
+          Edit Text
+        </button>
+        <button class="tbtn" id="tool-addtext" onclick="setMode('addtext')" title="Add draggable text box [T]">
+          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 5h18M3 12h18M3 19h10"/><path d="M17 16l3 3-3 3"/></svg>
+          Add Text
+        </button>
+        <button class="tbtn" id="tool-highlight" onclick="setMode('highlight')" title="Highlight [H]">
+          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 20h9M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"/><line x1="2" y1="20" x2="6" y2="20" stroke-width="3"/></svg>
+          Highlight
+        </button>
+        <button class="tbtn" id="tool-rect" onclick="setMode('rect')" title="Rectangle shape [R]">
+          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="2"/></svg>
+          Shape
+        </button>
+        <button class="tbtn" id="tool-draw" onclick="setMode('draw')" title="Freehand draw [D]">
+          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M2 16s2-1 4-1 4 2 6 2 4-1 4-1"/><path d="M4 20c1.5-1.5 2.5-3 4-4"/></svg>
+          Draw
+        </button>
+      </div>
+
+      <div class="nav-divider"></div>
+
+      <div class="nav-colors" id="color-strip"></div>
+
+      <div class="nav-divider"></div>
+
+      <div class="view-toggle-group">
+        <button class="vtbtn active" id="vt-desktop" onclick="setViewMode('desktop')" title="Desktop view">
+          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="3" width="20" height="14" rx="2"/><line x1="8" y1="21" x2="16" y2="21"/><line x1="12" y1="17" x2="12" y2="21"/></svg>
+          Desktop
+        </button>
+        <button class="vtbtn" id="vt-mobile" onclick="setViewMode('mobile')" title="Mobile view">
+          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="5" y="2" width="14" height="20" rx="2"/><circle cx="12" cy="18" r="1" fill="currentColor"/></svg>
+          Mobile
+        </button>
+      </div>
+
+      <div class="nav-divider"></div>
+      <span class="page-chip" id="page-chip"></span>
+    </div>
+
+    <div class="nav-right">
+      <button class="nav-ghost-btn" onclick="newFile()" title="Upload a new PDF file">
+        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+        New File
+      </button>
+      <button class="nav-icon-btn hidden" id="undo-btn" onclick="undo()" title="Undo (Ctrl+Z)">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 7v6h6"/><path d="M21 17a9 9 0 0 0-9-9 9 9 0 0 0-6 2.3L3 13"/></svg>
       </button>
       <button class="btn-export hidden" id="export-btn" onclick="exportPDF()" disabled>
+        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
         Export PDF
       </button>
     </div>
-  </header>
+  </nav>
 
-  <!-- ───────── UPLOAD SCREEN ───────── -->
+  <!-- UPLOAD SCREEN -->
   <main id="upload-view" class="upload-screen">
+    <div class="upload-bg-grid"></div>
     <div class="upload-card">
-      <div class="upload-icon">
-        <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#534AB7" stroke-width="1.8">
-          <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/>
-          <polyline points="14 2 14 8 20 8"/>
-          <line x1="12" y1="18" x2="12" y2="12"/>
-          <polyline points="9 15 12 12 15 15"/>
-        </svg>
+      <div class="upload-brand-row">
+        <div class="upload-brand-icon">
+          <svg width="28" height="28" viewBox="0 0 24 24" fill="none">
+            <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" fill="white" opacity=".25"/>
+            <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" stroke="white" stroke-width="1.5" fill="none"/>
+            <polyline points="14 2 14 8 20 8" stroke="white" stroke-width="1.5" fill="none"/>
+            <line x1="8" y1="13" x2="16" y2="13" stroke="white" stroke-width="1.5"/>
+            <line x1="8" y1="17" x2="13" y2="17" stroke="white" stroke-width="1.5"/>
+          </svg>
+        </div>
+        <h1 class="upload-title">arg<strong>Pdf</strong>Editor</h1>
       </div>
-      <h1 class="upload-title">PDF Text Editor</h1>
-      <p class="upload-sub">
-        Click on any existing text in your PDF to edit it in place.
-        Also add new text, shapes, highlights and freehand drawings.
-      </p>
-      <div
-        class="drop-zone"
-        id="drop-zone"
+      <p class="upload-sub">Edit, annotate &amp; export PDF files — entirely in your browser.</p>
+
+      <div class="drop-zone" id="drop-zone"
         onclick="document.getElementById('file-input').click()"
-        ondragover="onDragOver(event)"
-        ondrop="onDrop(event)"
-        ondragleave="onDragLeave(event)"
-      >
-        <input type="file" id="file-input" accept=".pdf" onchange="onFileSelect(event)" />
-        <p class="drop-label"><strong>Click to upload</strong> or drag &amp; drop</p>
-        <p class="drop-formats">PDF files only · Max 50 MB</p>
-      </div>
-      <p class="upload-note">✦ All processing happens in your browser — no file is ever uploaded to a server.</p>
-    </div>
-  </main>
-
-  <!-- ───────── EDITOR SCREEN ───────── -->
-  <div id="editor-view" class="editor-view hidden">
-    <div class="workspace">
-
-      <!-- Page thumbnails -->
-      <aside class="sidebar" id="sidebar">
-        <div class="sidebar-label">Pages</div>
-        <div id="thumbs"></div>
-      </aside>
-
-      <!-- PDF canvas area -->
-      <div class="canvas-area" id="canvas-area">
-        <div class="page-container" id="page-container">
-          <canvas id="pdf-canvas"></canvas>
-          <!-- Text hit-targets (edit-text mode) -->
-          <div id="text-layer"></div>
-          <!-- Overlay for edits + annotations -->
-          <canvas id="overlay-canvas"></canvas>
-          <!-- Interaction layer for draw/shape/addtext tools -->
-          <canvas id="interact-canvas"></canvas>
+        ondragover="onDragOver(event)" ondrop="onDrop(event)" ondragleave="onDragLeave(event)">
+        <input type="file" id="file-input" accept=".pdf" onchange="onFileSelect(event)"/>
+        <div class="drop-body">
+          <div class="drop-icon-wrap">
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><polyline points="16 16 12 12 8 16"/><line x1="12" y1="12" x2="12" y2="21"/><path d="M20.39 18.39A5 5 0 0 0 18 9h-1.26A8 8 0 1 0 3 16.3"/></svg>
+          </div>
+          <p class="drop-main">Drop PDF here or <span class="drop-link">click to browse</span></p>
+          <p class="drop-hint">PDF files only · max 50 MB</p>
         </div>
       </div>
 
-      <!-- Right properties panel -->
-      <aside class="right-panel" id="right-panel">
-        <section class="rp-section">
-          <h2 class="rp-title">Text Editing</h2>
-          <p class="rp-hint" id="rp-hint">Click on any text in the PDF to select and edit it.</p>
+      <div class="feature-list">
+        <div class="feat-item"><div class="feat-dot"></div><span>Click any text to edit with font, size, bold, italic &amp; colour controls</span></div>
+        <div class="feat-item"><div class="feat-dot"></div><span>Add draggable, resizable text boxes anywhere</span></div>
+        <div class="feat-item"><div class="feat-dot"></div><span>Desktop &amp; mobile preview modes</span></div>
+        <div class="feat-item"><div class="feat-dot"></div><span>Highlights, shapes &amp; freehand drawing</span></div>
+      </div>
+      <p class="privacy-note">🔒 Nothing is uploaded — all processing is local</p>
+    </div>
+  </main>
 
-          <div id="edit-form" class="edit-form hidden">
-            <div class="edit-box">
-              <p class="edit-orig-label" id="orig-text-label"></p>
-              <textarea
-                class="edit-textarea"
-                id="edit-textarea"
-                placeholder="Type replacement text…"
-                rows="3"
-              ></textarea>
-              <div class="edit-actions">
-                <button class="btn-apply" onclick="applyTextEdit()">Apply</button>
-                <button class="btn-cancel" onclick="cancelEdit()">Cancel</button>
-              </div>
-            </div>
-          </div>
-        </section>
+  <!-- EDITOR SCREEN -->
+  <div id="editor-view" class="editor-view hidden">
+    <div class="workspace">
 
-        <section class="rp-section">
-          <h2 class="rp-title">
-            Replacements
-            <span class="badge" id="edit-count">0</span>
-          </h2>
-          <div class="edit-list" id="edit-list">
-            <p class="list-empty">No text edits yet.</p>
-          </div>
-        </section>
-
-        <section class="rp-section">
-          <h2 class="rp-title">
-            Annotations
-            <span class="badge" id="ann-count">0</span>
-          </h2>
-          <div class="edit-list" id="ann-list">
-            <p class="list-empty">No annotations yet.</p>
-          </div>
-        </section>
+      <!-- Sidebar thumbnails -->
+      <aside class="sidebar">
+        <div class="sidebar-head">
+          <span class="sidebar-lbl">Pages</span>
+          <span class="sidebar-total" id="sidebar-total"></span>
+        </div>
+        <div id="thumbs" class="thumbs-list"></div>
       </aside>
 
+      <!-- Canvas viewport -->
+      <div class="canvas-area" id="canvas-area">
+        <div class="canvas-scroller" id="canvas-scroller">
+          <div class="page-frame" id="page-frame">
+            <canvas id="pdf-canvas"></canvas>
+            <div id="text-layer"></div>
+            <canvas id="overlay-canvas"></canvas>
+            <div id="textbox-layer"></div>
+            <canvas id="interact-canvas"></canvas>
+          </div>
+        </div>
+      </div>
+
+      <!-- Right panel -->
+      <aside class="right-panel">
+
+        <div class="rp-card" id="rp-edit-card">
+          <div class="rp-card-head">
+            <div class="rp-card-icon rci-edit">
+              <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M17 3a2.828 2.828 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5L17 3z"/></svg>
+            </div>
+            <span class="rp-card-title">Text Editor</span>
+          </div>
+          <p class="rp-tip" id="rp-tip">Click any text on the PDF to begin editing.</p>
+          <div id="edit-panel" class="edit-panel hidden">
+            <div class="orig-chip" id="orig-chip"></div>
+            <textarea class="edit-ta" id="edit-ta" rows="3" placeholder="Replacement text…"></textarea>
+            <div class="font-panel">
+              <div class="fp-row">
+                <span class="fp-lbl">Font</span>
+                <select class="fp-sel" id="fp-font">
+                  <option value="Helvetica">Helvetica</option>
+                  <option value="Times New Roman">Times New Roman</option>
+                  <option value="Courier New">Courier New</option>
+                  <option value="Georgia">Georgia</option>
+                  <option value="Arial">Arial</option>
+                  <option value="Verdana">Verdana</option>
+                  <option value="Trebuchet MS">Trebuchet MS</option>
+                  <option value="Impact">Impact</option>
+                  <option value="Palatino">Palatino</option>
+                </select>
+              </div>
+              <div class="fp-row">
+                <span class="fp-lbl">Size</span>
+                <select class="fp-sel fp-size" id="fp-size">
+                  <option>8</option><option>9</option><option>10</option><option>11</option>
+                  <option>12</option><option selected>14</option><option>16</option>
+                  <option>18</option><option>20</option><option>24</option>
+                  <option>28</option><option>32</option><option>36</option><option>48</option><option>64</option>
+                </select>
+                <div class="style-tog">
+                  <button class="stbtn" id="st-bold" onclick="toggleBold()" title="Bold"><b>B</b></button>
+                  <button class="stbtn" id="st-italic" onclick="toggleItalic()" title="Italic"><i>I</i></button>
+                </div>
+              </div>
+              <div class="fp-row">
+                <span class="fp-lbl">Colour</span>
+                <div class="color-ctrl">
+                  <input type="color" id="fp-color" value="#000000" class="color-well"/>
+                  <div class="quick-swatch" id="quick-swatch"></div>
+                </div>
+              </div>
+            </div>
+            <div class="edit-btns">
+              <button class="btn-apply" onclick="applyTextEdit()">Apply</button>
+              <button class="btn-cancel" onclick="cancelEdit()">Cancel</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="rp-card">
+          <div class="rp-card-head">
+            <div class="rp-card-icon rci-repl">
+              <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="1 4 1 10 7 10"/><path d="M3.51 15a9 9 0 1 0 .49-3.1"/></svg>
+            </div>
+            <span class="rp-card-title">Replacements</span>
+            <span class="rp-badge" id="edit-count">0</span>
+          </div>
+          <div class="rp-list" id="edit-list"><p class="rp-empty">No edits yet.</p></div>
+        </div>
+
+        <div class="rp-card">
+          <div class="rp-card-head">
+            <div class="rp-card-icon rci-ann">
+              <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
+            </div>
+            <span class="rp-card-title">Annotations</span>
+            <span class="rp-badge" id="ann-count">0</span>
+          </div>
+          <div class="rp-list" id="ann-list"><p class="rp-empty">No annotations yet.</p></div>
+        </div>
+
+      </aside>
     </div>
   </div>
 
-</div><!-- #app -->
-
+</div>
 <script src="app.js"></script>
 </body>
 </html>
